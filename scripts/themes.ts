@@ -7,7 +7,7 @@ import { Result } from "effect"
  */
 import { mkdtemp, readFile, readdir, rm, writeFile } from "node:fs/promises"
 import { tmpdir } from "node:os"
-import { join } from "node:path"
+import { basename, join } from "node:path"
 
 import { COLOR_TOKENS, decodeThemeFile } from "../src/platform"
 import type { ThemeSpec } from "../src/platform"
@@ -31,8 +31,10 @@ export const readThemeDir = async (
   const themes: Array<Theme> = []
   const problems: Array<string> = []
 
-  for (const file of files.toSorted()) {
-    const id = file.slice(0, -".toml".length)
+  const ids = files.map(file => file.slice(0, -".toml".length)).toSorted()
+
+  for (const id of ids) {
+    const file = `${id}.toml`
     const decoded = decodeThemeFile(id, await readFile(join(dir, file), "utf8"))
 
     if (Result.isSuccess(decoded)) themes.push({ id, spec: decoded.success })
@@ -40,7 +42,7 @@ export const readThemeDir = async (
   }
 
   for (const id of REQUIRED) {
-    if (!files.includes(`${id}.toml`)) {
+    if (!ids.includes(id)) {
       problems.push(`${id}.toml: missing (required)`)
     }
   }
@@ -82,13 +84,11 @@ export const renderCatalog = (
   ].join("\n")
 }
 
+/** Throws on failure, so callers' `finally` blocks still run. */
 const run = (command: Array<string>): string => {
   const result = Bun.spawnSync(command, { stderr: "inherit" })
 
-  if (result.exitCode !== 0) {
-    console.error(`failed: ${command.join(" ")}`)
-    process.exit(1)
-  }
+  if (result.exitCode !== 0) throw new Error(`failed: ${command.join(" ")}`)
 
   return result.stdout.toString().trim()
 }
@@ -109,7 +109,7 @@ const sync = async (dir: string | undefined): Promise<boolean> => {
 
     if (themes === undefined) return false
 
-    await writeFile(OUTPUT, renderCatalog(themes, `local ${dir}`))
+    await writeFile(OUTPUT, renderCatalog(themes, `local ${basename(dir)}`))
   } else {
     const clone = await mkdtemp(join(tmpdir(), "tuiaux-themes-"))
 
@@ -150,7 +150,13 @@ if (import.meta.main) {
 
     console.log(`${themes.length} themes ok`)
   } else if (command === "sync") {
-    if (!(await sync(dir))) process.exit(1)
+    const ok = await sync(dir).catch((error: Error) => {
+      console.error(error.message)
+
+      return false
+    })
+
+    if (!ok) process.exit(1)
   } else {
     console.error("usage: bun run themes check <dir> | sync [<dir>]")
     process.exit(2)

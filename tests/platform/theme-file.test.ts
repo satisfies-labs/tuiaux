@@ -57,7 +57,7 @@ describe("decodeThemeFile", () => {
   })
 
   test("invalid id → says so", async () => {
-    expect(await failureOf("Bad_Id")).toContain("id")
+    expect(await failureOf("Bad_Id")).toContain('invalid id "Bad_Id"')
   })
 
   test("bad color → names the token", async () => {
