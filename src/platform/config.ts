@@ -120,7 +120,22 @@ export class Unreadable extends Schema.TaggedClass<
   message: Schema.String,
 }) {}
 
-export type ConfigIssue = InvalidValue | UnknownKey | InvalidToml | Unreadable
+/** A user theme file that can't be read or decoded; the theme is skipped. */
+export class InvalidTheme extends Schema.TaggedClass<
+  InvalidTheme,
+  { readonly brand: unique symbol }
+>()("InvalidTheme", {
+  /** File name in the themes directory: "nord.toml". */
+  file: Schema.String,
+  message: Schema.String,
+}) {}
+
+export type ConfigIssue =
+  | InvalidValue
+  | UnknownKey
+  | InvalidToml
+  | Unreadable
+  | InvalidTheme
 
 //
 // `configDocument(wrap)` describes the file. Each section and setting goes through `wrap`:

@@ -6,6 +6,7 @@ import { useAtomValue } from "@effect/atom-react"
 
 import type { Monitor, MonitorState } from "../monitor"
 import type { ConfigIssue } from "../platform"
+import type { Theme, ThemeEntry } from "./theme"
 
 /** What the UI may use of the running app: Monitor state and commands, never providers or HTTP. */
 export interface AppHandle {
@@ -13,6 +14,14 @@ export interface AppHandle {
   readonly state: Atom.Atom<MonitorState>
   readonly configPath: string
   readonly configIssues: ReadonlyArray<ConfigIssue>
+  /** Every theme the picker offers. */
+  readonly themes: ReadonlyArray<ThemeEntry>
+  /** The id of the theme active at startup. */
+  readonly initialTheme: string
+  /** The colors of a theme, against the terminal and `theme.colors`; an unknown id gets the fallback. */
+  readonly resolveTheme: (id: string) => Theme
+  /** Remembers a theme picked in the app, in the app's runtime. */
+  readonly saveTheme: (id: string) => void
   /** Runs a Monitor command in the app's runtime (file logger, app scope). */
   readonly run: (
     command: (monitor: Monitor["Service"]) => Effect.Effect<void>,

@@ -28,11 +28,21 @@ import {
   HttpLive,
   Opener,
   Paths,
+  Preferences,
   RepoHistory,
   RunCache,
+  ThemePreference,
+  UserThemes,
 } from "./platform"
 import { Providers } from "./providers"
-import { alert, resolveTheme, textMeasure, themeName } from "./ui"
+import {
+  FALLBACK_THEME,
+  activeTheme,
+  alert,
+  resolveTheme,
+  textMeasure,
+  themeEntries,
+} from "./ui"
 
 const HELP = `tuiaux ${pkg.version} — your CI pipelines, live in your terminal
 
@@ -52,6 +62,8 @@ const appLayer = (cwd: string) =>
         RunCache.layer,
         HttpLive,
         Opener.layer,
+        Preferences.layer,
+        UserThemes.layer,
       ),
     ),
     Layer.provideMerge(FileLogger),
@@ -62,9 +74,15 @@ const appLayer = (cwd: string) =>
 /** The terminal UI, until the user quits. The renderer is a scoped resource: closing restores the terminal. */
 const tui = Effect.gen(function* () {
   const { config, issues, path: configPath } = yield* AppConfig
+  const userThemes = yield* UserThemes
+  const preferences = yield* Preferences
   const monitor = yield* Monitor
   const opener = yield* Opener
-  const runInApp = Effect.runForkWith(yield* Effect.context<Monitor | Opener>())
+
+  const runInApp = Effect.runForkWith(
+    yield* Effect.context<Monitor | Opener | Preferences>(),
+  )
+
   const quit = yield* Deferred.make<void>()
 
   const renderer = yield* Effect.acquireRelease(
@@ -84,7 +102,18 @@ const tui = Effect.gen(function* () {
     renderer.getPalette({ timeout: 300 }),
   ).pipe(Effect.option)
 
-  const theme = themeName(config.theme.name)
+  const themes = themeEntries(userThemes.themes)
+  const preference = yield* preferences.theme
+
+  const theme = activeTheme({
+    configured: config.theme.name,
+    preference,
+    themes,
+  })
+
+  // Ignored, never rewritten at startup: the next pick in the palette replaces it.
+  if (theme.stalePreference)
+    yield* Effect.logInfo("preferences: picked theme not found", preference?.id)
 
   const { notifications } = config
 
@@ -109,16 +138,29 @@ const tui = Effect.gen(function* () {
   createRoot(renderer).render(
     createElement(Root, {
       text: textMeasure(renderer.widthMethod),
-      theme: resolveTheme(
-        theme.name,
-        config.theme.colors,
-        Option.getOrUndefined(terminal),
-      ),
       app: {
         version: pkg.version,
         state: Atom.subscriptionRef(monitor.state),
         configPath,
-        configIssues: [...issues, ...Option.toArray(theme.issue)],
+        configIssues: [
+          ...issues,
+          ...Option.toArray(theme.issue),
+          ...userThemes.issues,
+        ],
+        themes,
+        initialTheme: theme.id,
+        resolveTheme: id =>
+          resolveTheme(
+            themes.find(t => t.id === id)?.spec ?? FALLBACK_THEME,
+            config.theme.colors,
+            Option.getOrUndefined(terminal),
+          ),
+        saveTheme: id =>
+          void runInApp(
+            preferences.setTheme(
+              new ThemePreference({ id, configTheme: config.theme.name }),
+            ),
+          ),
         run: command => void runInApp(command(monitor)),
         open: url => void runInApp(opener.open(url)),
         quit: () => Effect.runSync(Deferred.succeed(quit, undefined)),

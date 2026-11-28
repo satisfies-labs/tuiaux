@@ -16,4 +16,10 @@ export * from "./opener"
 
 export * from "./paths"
 
+export * from "./preferences"
+
 export * from "./run-cache"
+
+export * from "./theme-file"
+
+export * from "./user-themes"

@@ -19,7 +19,7 @@ Vocabulary: see [`GLOSSARY.md`](../GLOSSARY.md). Decisions and their reasons: [`
 src/
   main.ts            entry: --help/--version, builds the app layer, runs the program (only place using Bun APIs)
   domain/            Run, Job, Step, Status, Tone, refs, branded ids, ProviderError — Schema, pure, no I/O
-  platform/          AppConfig, Logger(file), HttpLive (+ETag), Git, RepoHistory, RunCache, Opener
+  platform/          AppConfig, Logger(file), HttpLive (+ETag), Git, RepoHistory, RunCache, Opener, theme-file (ThemeFile schema), UserThemes, Preferences
   providers/
     provider.ts      Provider + ProviderModule contracts, Capabilities
     registry.ts      `providers = { github, gitlab }` + the `Providers` service (lookup by kind, matchRemote)
@@ -33,7 +33,8 @@ src/
     dashboard/       model.ts (selection atoms, grouping, stats) · dashboard.tsx (layout, keys, focus) · repo-list · runs-table · jobs-panel
     run-detail/      model.ts (job selection, default job) · run-detail.tsx (breadcrumb, keys) · job-list · steps-panel
     watch/           watch.tsx (one run: status, overall progress, a dot per job; `w` from dashboard or detail)
-  ui/                app-context (AppHandle: state atom, commands, open, quit) · navigation (View: Dashboard | RunDetail | Watch, navigationAtom with history) · commands (Command, matchKey) · overlay (palette, confirm, notice, prompt; flash) · columns (layoutColumns) · fuzzy · alert (bell, OSC 9, OpenTUI notification) · theme/ (palettes, resolve, useTheme) · components/ · describe (errors → text) · format (durations, ages) · text (fit, plural) · window (scrolling) · hooks (useNow)
+  ui/                app-context (AppHandle: state atom, commands, open, quit) · navigation (View: Dashboard | RunDetail | Watch, navigationAtom with history) · commands (Command, matchKey) · overlay (palette, confirm, notice, prompt; flash) · columns (layoutColumns) · fuzzy · alert (bell, OSC 9, OpenTUI notification) · theme/ (catalog.generated, catalog: theme list + active theme, resolve, useTheme, useThemeSwitch) · components/ (incl. theme-picker) · describe (errors → text) · format (durations, ages) · text (fit, plural) · window (scrolling) · hooks (useNow)
+scripts/themes.ts    `bun run themes check <dir> | sync [<dir>]`: validates theme files, generates the catalog
 tests/               mirrors src/; fixtures/<provider>/*.json (hand-written); fakes/ (fake Http, fake CLI spawner, …); support/ (Effect test helpers, builders)
 ```
 
@@ -77,6 +78,8 @@ Defects (bugs) are caught at the top: restore the terminal, print one line with 
 | `RepoHistory` | Remembered repos in `~/.local/state/tuiaux/repos.json` (versioned): `RepoRef`, local path, last seen, last branch. Each change re-reads the file (two processes don't erase each other), writes are atomic (tmp + rename), a corrupt file is moved aside. `list` / `remember` / `forget`; never fails. |
 | `RunCache` | Last known runs per repo in `~/.cache/tuiaux/runs/<encoded key>.json` (versioned), used to draw cold repos instantly. Missing/outdated/corrupt → None. Never fails. |
 | Notifications | Not a service: `main.ts` subscribes to `Monitor.settled`, keeps what `notificationFor` (pure, `monitor/notification.ts`) wants per `notifications.on` (failure · recovered · success), and calls `ui/alert`: waits for `renderer.idle()`, then OpenTUI's notification (kitty, OSC 99) or OSC 9, then the bell. Text from CI APIs is stripped of control characters before it goes into a sequence. |
+| `UserThemes` | Theme files in `~/.config/tuiaux/themes/*.toml`, read once at startup with the `ThemeFile` schema. A bad file is skipped and becomes a `ConfigIssue` shown at startup. Never fails. |
+| `Preferences` | Choices made in the app, in `~/.local/state/tuiaux/preferences.json` (versioned): the picked theme and the `theme.name` at that moment. Same file discipline as `RepoHistory`; never fails. |
 | `Opener` | Opens web pages with `open` (macOS) / `xdg-open`; only `https://` URLs, since they come from CI APIs. Never fails: problems are logged. |
 
 ## Providers
@@ -177,7 +180,15 @@ Per-repo errors show inline on the row; host-wide errors show in the bottom stat
 - Commands: every action is a `Command` (title, keys, hint, run) declared once. Each view renders `<Screen commands>`, which merges the app's global commands, runs the only key dispatcher, draws the status line from the hints and hosts the open overlay. The palette (`Ctrl-K`, `:`, `?`) lists the same commands plus jumps to repos and recent runs.
 - One overlay at a time (`overlayAtom`); while open it owns the keys, `esc` closes it. `Ctrl-C` always quits.
 - Lists use `Table`: columns sized by `layoutColumns`, the lowest priorities dropped first when the terminal is narrow.
-- Theme: 11 tokens (`bg surface selection line text muted accent success running failure idle`), built-in themes, default `terminal` theme resolved from the terminal palette (OSC 4/10/11) with `tuiaux-dark` fallback.
+- Theme: 11 tokens (`bg surface selection line text muted accent success running failure idle`). Default `terminal` theme resolved from the terminal palette (OSC 4/10/11); fallback colors always from the catalog's `tuiaux-dark`, never a user override.
+
+### Themes
+
+- One format, `ThemeFile` (`platform/theme-file.ts`): `name`, `author`, `variant`, `[colors]` with every token. The id is the file name.
+- **Catalog**: `ui/theme/catalog.generated.ts`, generated by `scripts/themes.ts` from `satisfies-labs/tuiaux-themes` and refreshed by a weekly sync PR (`themes-sync.yml`). No runtime fetch (ADR 0008).
+- **User themes** (`UserThemes`) join the catalog in `themeEntries`; one with a catalog id replaces it and shows as `local`.
+- **Active theme** (`activeTheme`, pure): a pick from `Preferences` made since `theme.name` last changed; otherwise `theme.name`; otherwise `terminal`. A bad `theme.name` is always a startup issue.
+- **Live switch**: `Root` keeps the active id in React state and provides it through `ThemeContext` (resolved with `AppHandle.resolveTheme`) and `ThemeSwitchContext`. The `ThemePicker` overlay (palette: "Change theme…") previews by setting it, `⏎` saves with `AppHandle.saveTheme`, `esc` restores the theme active at open.
 
 ### Keys
 
@@ -223,6 +234,8 @@ Settings only: no repos, no hosts, no tokens. Read once at startup.
 | Path | Owner |
 |---|---|
 | `~/.config/tuiaux/config.toml` | user |
+| `~/.config/tuiaux/themes/*.toml` | user (`UserThemes`, read only) |
+| `~/.local/state/tuiaux/preferences.json` | app (`Preferences`) |
 | `~/.local/state/tuiaux/repos.json` | app (`RepoHistory`) |
 | `~/.local/state/tuiaux/tuiaux.log` | app (`Logger`) |
 | `~/.cache/tuiaux/runs/*.json` | app (`RunCache`), disposable |

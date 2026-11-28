@@ -52,6 +52,7 @@ test("config issues open first; keys wait until esc closes them", async () => {
     configIssues: [new UnknownKey({ key: "repos" })],
   })
 
+  expect(app.frame()).toContain("Configuration")
   expect(app.frame()).toContain("repos: unknown setting, ignored")
 
   await app.press("r")

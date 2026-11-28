@@ -19,3 +19,5 @@ export * from "./status-dot"
 export * from "./table"
 
 export * from "./tabs"
+
+export * from "./theme-picker"

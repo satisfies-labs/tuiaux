@@ -72,7 +72,7 @@ GitHub Enterprise and self-hosted GitLab aren't supported yet.
 
 ```toml
 [theme]
-name = "terminal"          # or tokyo-night, catppuccin-mocha, gruvbox-dark, nord, …
+name = "terminal"          # or any theme id: tokyo-night, nord, … (or Ctrl-K → Change theme…)
 
 [refresh]
 active = 5                 # seconds between polls while something runs
@@ -81,6 +81,8 @@ idle = 30                  # … when nothing does
 [notifications]
 on = ["failure", "recovered"]
 ```
+
+Themes: [satisfies-labs/tuiaux-themes](https://github.com/satisfies-labs/tuiaux-themes), or your own in `~/.config/tuiaux/themes/`.
 
 All keys: [`config.example.toml`](config.example.toml) and [docs/configuration.md](docs/configuration.md).
 
