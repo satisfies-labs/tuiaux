@@ -4,6 +4,7 @@ import { Atom } from "effect/reactivity"
 /** What is drawn over the view. One at a time; while open it owns the keys. */
 export type Overlay = Data.TaggedEnum<{
   Palette: {}
+  ThemePicker: {}
   Confirm: {
     readonly title: string
     readonly message: string

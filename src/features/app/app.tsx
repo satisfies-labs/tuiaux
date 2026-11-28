@@ -1,4 +1,4 @@
-import { useEffect } from "react"
+import { useEffect, useMemo, useState } from "react"
 
 import { RegistryProvider, useAtomSet } from "@effect/atom-react"
 import { useKeyboard } from "@opentui/react"
@@ -11,8 +11,8 @@ import {
   Overlay,
   TextContext,
   type TextMeasure,
-  type Theme,
   ThemeContext,
+  ThemeSwitchContext,
   View,
   describeIssue,
   flashAtom,
@@ -128,6 +128,13 @@ export const App = () => {
       run: () => setOverlay(Overlay.Palette()),
     },
     {
+      id: "app.theme",
+      title: "Change theme…",
+      group: "Actions",
+      keys: [],
+      run: () => setOverlay(Overlay.ThemePicker()),
+    },
+    {
       id: "app.about",
       title: "About tuiaux",
       group: "Actions",
@@ -178,23 +185,29 @@ export const App = () => {
   )
 }
 
-/** Everything the app needs from outside React: its handle, its theme, how the renderer measures text. */
+/** Everything the app needs from outside React: its handle and how the renderer measures text. The theme shown is state here. */
 export const Root = ({
   app,
-  theme,
   text,
 }: {
   readonly app: AppHandle
-  readonly theme: Theme
   readonly text: TextMeasure
-}) => (
-  <RegistryProvider>
-    <AppContext value={app}>
-      <ThemeContext value={theme}>
-        <TextContext value={text}>
-          <App />
-        </TextContext>
-      </ThemeContext>
-    </AppContext>
-  </RegistryProvider>
-)
+}) => {
+  const [active, setActive] = useState(app.initialTheme)
+  const theme = useMemo(() => app.resolveTheme(active), [app, active])
+  const themeSwitch = useMemo(() => ({ active, set: setActive }), [active])
+
+  return (
+    <RegistryProvider>
+      <AppContext value={app}>
+        <ThemeSwitchContext value={themeSwitch}>
+          <ThemeContext value={theme}>
+            <TextContext value={text}>
+              <App />
+            </TextContext>
+          </ThemeContext>
+        </ThemeSwitchContext>
+      </AppContext>
+    </RegistryProvider>
+  )
+}

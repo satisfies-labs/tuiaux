@@ -14,7 +14,13 @@ import {
   RepoHealth,
 } from "../../src/monitor"
 import type { ConfigIssue } from "../../src/platform"
-import { FALLBACK_THEME, resolveTheme, textMeasure } from "../../src/ui"
+import {
+  FALLBACK_THEME,
+  type ThemeEntry,
+  resolveTheme,
+  textMeasure,
+  themeEntries,
+} from "../../src/ui"
 import { repo, run } from "./domain"
 
 type Setup = Awaited<ReturnType<typeof testRender>>
@@ -56,12 +62,17 @@ export const renderApp = async (
   state: MonitorState,
   options: {
     readonly configIssues?: ReadonlyArray<ConfigIssue>
+    readonly themes?: ReadonlyArray<ThemeEntry>
+    readonly initialTheme?: string
     readonly width?: number
     readonly height?: number
   } = {},
 ) => {
   const commands: Array<string> = []
   const opened: Array<string> = []
+  const saved: Array<string> = []
+  const resolved: Array<string> = []
+  const themes = options.themes ?? themeEntries([])
   let quits = 0
   const ref = Effect.runSync(SubscriptionRef.make(state))
 
@@ -79,13 +90,24 @@ export const renderApp = async (
 
   const setup = await testRender(
     <Root
-      theme={resolveTheme(FALLBACK_THEME, {}, undefined)}
       text={textMeasure("unicode")}
       app={{
         version: "1.2.3",
         state: Atom.subscriptionRef(ref),
         configPath: "/home/me/.config/tuiaux/config.toml",
         configIssues: options.configIssues ?? [],
+        themes,
+        initialTheme: options.initialTheme ?? "tuiaux-dark",
+        resolveTheme: id => {
+          resolved.push(id)
+
+          return resolveTheme(
+            themes.find(t => t.id === id)?.spec ?? FALLBACK_THEME,
+            {},
+            undefined,
+          )
+        },
+        saveTheme: id => void saved.push(id),
         run: command => Effect.runSync(command(monitor)),
         open: url => void opened.push(url),
         quit: () => void quits++,
@@ -122,6 +144,10 @@ export const renderApp = async (
     commands,
     opened,
     quits: () => quits,
+    /** Theme ids the UI asked to remember. */
+    saved: () => [...saved],
+    /** The theme shown: the last one Root resolved. */
+    active: () => resolved.at(-1),
     /** Replaces the Monitor state, as a poll would. */
     update: (next: MonitorState) =>
       interact(() => Effect.runSync(SubscriptionRef.set(ref, next))),

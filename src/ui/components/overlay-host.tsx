@@ -6,6 +6,7 @@ import { Overlay, overlayAtom } from "../overlay"
 import { useTheme } from "../theme"
 import { CommandPalette } from "./command-palette"
 import { Dialog } from "./dialog"
+import { ThemePicker } from "./theme-picker"
 
 const ConfirmDialog = ({
   overlay,
@@ -119,6 +120,7 @@ export const OverlayHost = ({
 
   return Overlay.$match(overlay, {
     Palette: () => <CommandPalette commands={commands} close={close} />,
+    ThemePicker: () => <ThemePicker close={close} />,
     Confirm: confirm => <ConfirmDialog overlay={confirm} close={close} />,
     Notice: notice => <NoticeDialog overlay={notice} close={close} />,
     Prompt: prompt => <PromptDialog overlay={prompt} close={close} />,
