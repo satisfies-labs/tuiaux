@@ -15,6 +15,8 @@ const AUTHOR = 16
 
 const VARIANT = 5
 
+const MIN_NAME = 12
+
 const LOCAL = 5
 
 /** The themes matching `query` on name and author, best first (list order on ties and for an empty query). */
@@ -44,16 +46,21 @@ const ThemeRow = ({
 }) => {
   const theme = useTheme()
   const { fit } = useText()
-  const name = Math.max(4, width - 2 - AUTHOR - VARIANT - LOCAL - 5)
+  const details = AUTHOR + VARIANT + LOCAL + 3
+  // Narrow terminals keep the name and the ✓; the details go first.
+  const wide = width - 2 - details - 2 >= MIN_NAME
+  const name = Math.max(1, width - 2 - (wide ? details : 0) - 2)
 
   return (
     <text wrapMode="none" bg={selected ? theme.selection : undefined}>
       <span fg={theme.accent}>{selected ? "▌ " : "  "}</span>
       <span fg={theme.text}>{fit(entry.spec.name, name)} </span>
-      <span fg={theme.muted}>
-        {fit(entry.spec.author, AUTHOR)} {fit(entry.spec.variant, VARIANT)}{" "}
-        {fit(entry.local ? "local" : "", LOCAL)}{" "}
-      </span>
+      {wide && (
+        <span fg={theme.muted}>
+          {fit(entry.spec.author, AUTHOR)} {fit(entry.spec.variant, VARIANT)}{" "}
+          {fit(entry.local ? "local" : "", LOCAL)}{" "}
+        </span>
+      )}
       <span fg={theme.accent}>{current ? "✓" : " "}</span>
     </text>
   )

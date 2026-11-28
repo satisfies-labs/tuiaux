@@ -96,3 +96,19 @@ test("no match shows the theme active at open and enter does nothing", async () 
   expect(app.frame()).toContain("─ Theme ─")
   expect(app.saved()).toEqual([])
 })
+
+test("a narrow terminal keeps the name and the ✓, drops the details", async () => {
+  const app = await renderApp(stateOf(), { width: 44, height: 40 })
+
+  await app.interact(() => app.setup.mockInput.pressKey("k", { ctrl: true }))
+  await app.press(..."theme")
+  await app.interact(() => app.setup.mockInput.pressEnter())
+
+  const row = app
+    .frame()
+    .split("\n")
+    .find(line => line.includes("tuiaux Dark"))
+
+  expect(row).toContain("✓")
+  expect(row).not.toContain("satisfies-labs")
+})
