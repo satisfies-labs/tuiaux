@@ -17,3 +17,5 @@ export * from "./opener"
 export * from "./paths"
 
 export * from "./run-cache"
+
+export * from "./theme-file"

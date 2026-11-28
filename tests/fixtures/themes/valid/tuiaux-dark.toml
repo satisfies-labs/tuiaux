@@ -1,0 +1,16 @@
+name = "tuiaux Dark"
+author = "satisfies-labs"
+variant = "dark"
+
+[colors]
+bg = "#0E1116"
+surface = "#161B22"
+selection = "#1F2630"
+line = "#2A313C"
+text = "#F5F5F0"
+muted = "#9AA4B2"
+accent = "#34D399"
+success = "#34D399"
+running = "#FBBF24"
+failure = "#F87171"
+idle = "#94A3B8"

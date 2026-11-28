@@ -43,7 +43,8 @@
     "prepare": "effect-tsgo patch --no-typescript --oxlint",
     "lint": "oxlint src tests scripts && effect-tsgo patch --no-typescript --oxlint && oxlint --config .oxlintrc.effect.json --deny-warnings src tests scripts && oxfmt --check",
     "format": "oxfmt",
-    "check": "bun run lint && bun run typecheck && bun run test"
+    "check": "bun run lint && bun run typecheck && bun run test",
+    "themes": "bun run scripts/themes.ts"
   },
   "dependencies": {
     "@effect/atom-react": "4.1.7",
