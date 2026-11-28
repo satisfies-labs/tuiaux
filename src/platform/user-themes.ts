@@ -39,15 +39,16 @@ export class UserThemes extends Context.Service<
         ),
       )
 
-      const files = entries
+      const ids = entries
         .filter(name => name.endsWith(".toml"))
+        .map(name => name.slice(0, -".toml".length))
         .toSorted(Order.String)
 
       const themes: Array<UserTheme> = []
       const issues: Array<InvalidTheme> = []
 
-      for (const file of files) {
-        const id = file.slice(0, -".toml".length)
+      for (const id of ids) {
+        const file = `${id}.toml`
 
         const decoded = yield* fs
           .readFileString(path.join(themesDir, file))

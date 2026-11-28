@@ -60,6 +60,28 @@ layer(TestPlatform)(it => {
     }),
   )
 
+  it.effect("themes are sorted by id, not by file name", () =>
+    Effect.gen(function* () {
+      const theme = `${HEADER}${COLORS}idle = "#616e88"\n`
+      yield* writeThemes({ "nord-light.toml": theme, "nord.toml": theme })
+      const { themes } = yield* userThemes
+      expect(themes.map(t => t.id)).toEqual(["nord", "nord-light"])
+    }),
+  )
+
+  it.effect("an unreadable themes directory means no user themes", () =>
+    Effect.gen(function* () {
+      const fs = yield* FileSystem.FileSystem
+      const path = yield* Path.Path
+      const { themesDir } = yield* Paths
+      yield* fs.makeDirectory(path.dirname(themesDir), { recursive: true })
+      yield* fs.writeFileString(themesDir, "not a directory")
+      const { themes, issues } = yield* userThemes
+      expect(themes).toEqual([])
+      expect(issues).toEqual([])
+    }),
+  )
+
   it.effect("a file that can't be read becomes an issue", () =>
     Effect.gen(function* () {
       const fs = yield* FileSystem.FileSystem
