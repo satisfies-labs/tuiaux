@@ -37,4 +37,4 @@ See [docs/providers.md](docs/providers.md) — it's one folder, one interface an
 
 ## Adding a theme
 
-Themes live in [satisfies-labs/tuiaux-themes](https://github.com/satisfies-labs/tuiaux-themes): open the pull request there. `bun run themes check <dir>` validates theme files; `bun run themes sync [<dir>]` regenerates `src/ui/theme/catalog.generated.ts` (a weekly workflow does it for you).
+Themes live in [satisfies-labs/tuiaux-themes](https://github.com/satisfies-labs/tuiaux-themes): open the pull request there. `bun run themes check <dir>` validates theme files; `bun run themes sync [<dir>]` regenerates `src/ui/theme/catalog.generated.ts` (a weekly workflow does it for you; GitHub runs scheduled workflows from the default branch, `main`).

@@ -160,7 +160,7 @@ Rule: **the most recent intent wins.**
 - `src/platform/preferences.ts`, file `$XDG_STATE_HOME/tuiaux/preferences.json`
   (`Paths.preferencesFile`): `{ "version": 1, "theme": { "id": "...", "configTheme": "..." } | null }`.
 - Same pattern as `RepoHistory`: never fails, atomic write, corrupt file moved aside, re-read before write.
-- `get: Effect<Preference>`, `setTheme(id, configTheme): Effect<void>`.
+- `theme: Effect<ThemePreference | undefined>`, `setTheme(preference: ThemePreference): Effect<void>`.
 
 ### 4.7 Runtime switching and the picker
 
