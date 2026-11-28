@@ -130,4 +130,27 @@ describe("activeTheme", () => {
       fallback: "terminal",
     })
   })
+
+  test("a pick still applies over an unknown configured theme, which is still reported", () => {
+    const { id, issue } = activeTheme({
+      configured: "dracla",
+      preference: pick("nord", "dracla"),
+      themes,
+    })
+
+    expect(id).toBe("nord")
+    expect(Option.isSome(issue)).toBe(true)
+  })
+
+  test("an unknown configured theme and a stale pick: terminal, issue and flag", () => {
+    const { id, issue, stalePreference } = activeTheme({
+      configured: "dracla",
+      preference: pick("deleted", "dracla"),
+      themes,
+    })
+
+    expect(id).toBe("terminal")
+    expect(Option.isSome(issue)).toBe(true)
+    expect(stalePreference).toBe(true)
+  })
 })

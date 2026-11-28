@@ -54,23 +54,26 @@ export const activeTheme = (input: {
   const known = (id: string) => themes.some(t => t.id === id)
   const picked = preference?.configTheme === configured ? preference : undefined
   const stalePreference = picked !== undefined && !known(picked.id)
+  const configuredKnown = known(configured)
 
-  if (picked !== undefined && !stalePreference)
-    return { id: picked.id, issue: Option.none(), stalePreference }
+  // A bad `theme.name` is always reported, even while a pick hides it.
+  const issue = configuredKnown
+    ? Option.none()
+    : Option.some(
+        new InvalidValue({
+          key: "theme.name",
+          expected: "a theme id, see tuiaux-themes or ~/.config/tuiaux/themes",
+          got: JSON.stringify(configured),
+          fallback: DEFAULT_THEME_ID,
+        }),
+      )
 
-  if (known(configured))
-    return { id: configured, issue: Option.none(), stalePreference }
+  const id =
+    picked !== undefined && !stalePreference
+      ? picked.id
+      : configuredKnown
+        ? configured
+        : DEFAULT_THEME_ID
 
-  return {
-    id: DEFAULT_THEME_ID,
-    issue: Option.some(
-      new InvalidValue({
-        key: "theme.name",
-        expected: "a theme id, see tuiaux-themes or ~/.config/tuiaux/themes",
-        got: JSON.stringify(configured),
-        fallback: DEFAULT_THEME_ID,
-      }),
-    ),
-    stalePreference,
-  }
+  return { id, issue, stalePreference }
 }
