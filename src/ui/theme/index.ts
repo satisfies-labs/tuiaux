@@ -1,5 +1,5 @@
+export * from "./catalog.generated"
+
 export * from "./context"
 
 export * from "./resolve"
-
-export * from "./themes"

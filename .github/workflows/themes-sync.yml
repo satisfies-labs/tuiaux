@@ -1,0 +1,47 @@
+name: Themes sync
+
+on:
+  schedule:
+    - cron: "0 6 * * 1"
+  workflow_dispatch:
+
+concurrency:
+  group: themes-sync
+  cancel-in-progress: false
+
+permissions:
+  contents: write
+  pull-requests: write
+
+jobs:
+  sync:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: develop
+      - uses: oven-sh/setup-bun@v2
+        with:
+          bun-version-file: .bun-version
+      - run: bun install --frozen-lockfile
+      - run: bun run themes sync
+      - run: bun run check
+      # PRs opened with GITHUB_TOKEN don't trigger CI; `check` already ran above.
+      - name: Open or update the sync PR
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          if git diff --quiet -- src/ui/theme/catalog.generated.ts; then
+            echo "Catalog unchanged."
+            exit 0
+          fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git switch -C chore/themes-sync
+          git add src/ui/theme/catalog.generated.ts
+          git commit -m "chore(themes): sync tuiaux-themes"
+          git push --force origin chore/themes-sync
+          if [ -z "$(gh pr list --head chore/themes-sync --state open --json number --jq '.[]')" ]; then
+            gh pr create --base develop --head chore/themes-sync \
+              --title "chore(themes): sync tuiaux-themes" --body ""
+          fi

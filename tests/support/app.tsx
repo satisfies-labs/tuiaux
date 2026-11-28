@@ -14,7 +14,7 @@ import {
   RepoHealth,
 } from "../../src/monitor"
 import type { ConfigIssue } from "../../src/platform"
-import { resolveTheme, textMeasure } from "../../src/ui"
+import { FALLBACK_THEME, resolveTheme, textMeasure } from "../../src/ui"
 import { repo, run } from "./domain"
 
 type Setup = Awaited<ReturnType<typeof testRender>>
@@ -79,7 +79,7 @@ export const renderApp = async (
 
   const setup = await testRender(
     <Root
-      theme={resolveTheme("tuiaux-dark", {}, undefined)}
+      theme={resolveTheme(FALLBACK_THEME, {}, undefined)}
       text={textMeasure("unicode")}
       app={{
         version: "1.2.3",

@@ -1,7 +1,7 @@
 import { describe, expect, test } from "bun:test"
 import { Option } from "effect"
 
-import { THEMES, resolveTheme, themeName } from "../../src/ui"
+import { CATALOG, resolveTheme, themeName } from "../../src/ui"
 
 const terminal = {
   palette: ["#000000", "#cc0000", "#00cc00", null],
@@ -9,9 +9,16 @@ const terminal = {
   defaultBackground: "#111111",
 }
 
+describe("CATALOG", () => {
+  test("the catalog has the default and the fallback theme", () => {
+    expect(CATALOG.terminal.variant).toBe("auto")
+    expect(CATALOG["tuiaux-dark"]).toBeDefined()
+  })
+})
+
 describe("resolveTheme", () => {
   test("terminal: palette indexes and default colors, transparent background", () => {
-    const theme = resolveTheme("terminal", {}, terminal)
+    const theme = resolveTheme(CATALOG.terminal, {}, terminal)
 
     expect(theme.bg).toBe("transparent")
     expect(theme.text).toBe("#eeeeee")
@@ -20,24 +27,24 @@ describe("resolveTheme", () => {
   })
 
   test("colors the terminal didn't report fall back to tuiaux-dark", () => {
-    expect(resolveTheme("terminal", {}, terminal).running).toBe(
-      THEMES["tuiaux-dark"].running,
+    expect(resolveTheme(CATALOG.terminal, {}, terminal).running).toBe(
+      CATALOG["tuiaux-dark"].colors.running,
     )
-    expect(resolveTheme("terminal", {}, undefined).text).toBe(
-      THEMES["tuiaux-dark"].text,
+    expect(resolveTheme(CATALOG.terminal, {}, undefined).text).toBe(
+      CATALOG["tuiaux-dark"].colors.text,
     )
   })
 
   test("user overrides win over the theme", () => {
     const theme = resolveTheme(
-      "nord",
+      CATALOG.nord,
       { success: "#123456", idle: "ansi:2" },
       terminal,
     )
 
     expect(theme.success).toBe("#123456")
     expect(theme.idle).toBe("#00cc00")
-    expect(theme.bg).toBe(THEMES.nord.bg)
+    expect(theme.bg).toBe(CATALOG.nord.colors.bg)
   })
 })
 

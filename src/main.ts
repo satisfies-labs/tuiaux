@@ -30,9 +30,17 @@ import {
   Paths,
   RepoHistory,
   RunCache,
+  type ThemeSpec,
 } from "./platform"
 import { Providers } from "./providers"
-import { alert, resolveTheme, textMeasure, themeName } from "./ui"
+import {
+  CATALOG,
+  FALLBACK_THEME,
+  alert,
+  resolveTheme,
+  textMeasure,
+  themeName,
+} from "./ui"
 
 const HELP = `tuiaux ${pkg.version} — your CI pipelines, live in your terminal
 
@@ -85,6 +93,7 @@ const tui = Effect.gen(function* () {
   ).pipe(Effect.option)
 
   const theme = themeName(config.theme.name)
+  const catalog: Readonly<Record<string, ThemeSpec>> = CATALOG
 
   const { notifications } = config
 
@@ -110,7 +119,7 @@ const tui = Effect.gen(function* () {
     createElement(Root, {
       text: textMeasure(renderer.widthMethod),
       theme: resolveTheme(
-        theme.name,
+        catalog[theme.name] ?? FALLBACK_THEME,
         config.theme.colors,
         Option.getOrUndefined(terminal),
       ),
