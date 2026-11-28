@@ -15,6 +15,7 @@ layer(testPlatform(home => ({ HOME: home })))(it => {
         historyFile: `${dir}/.local/state/tuiaux/repos.json`,
         logFile: `${dir}/.local/state/tuiaux/tuiaux.log`,
         runCacheDir: `${dir}/.cache/tuiaux/runs`,
+        themesDir: `${dir}/.config/tuiaux/themes`,
       })
     }),
   )
@@ -32,6 +33,7 @@ layer(
     Effect.gen(function* () {
       const paths = yield* Paths
       expect(paths.configFile).toBe("/xdg/config/tuiaux/config.toml")
+      expect(paths.themesDir).toBe("/xdg/config/tuiaux/themes")
       expect(paths.historyFile).toBe("/xdg/state/tuiaux/repos.json")
       expect(paths.runCacheDir).toBe("/xdg/cache/tuiaux/runs")
     }),

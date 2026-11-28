@@ -12,6 +12,8 @@ export class Paths extends Context.Service<
     readonly logFile: string
     /** `~/.cache/tuiaux/runs/` — last known runs per repo, disposable. */
     readonly runCacheDir: string
+    /** `~/.config/tuiaux/themes/` — user theme files, `<id>.toml`. */
+    readonly themesDir: string
   }
 >()("tuiaux/Paths") {
   static readonly layer = Layer.effect(
@@ -48,6 +50,7 @@ export class Paths extends Context.Service<
         historyFile: path.join(stateHome, "tuiaux", "repos.json"),
         logFile: path.join(stateHome, "tuiaux", "tuiaux.log"),
         runCacheDir: path.join(cacheHome, "tuiaux", "runs"),
+        themesDir: path.join(configHome, "tuiaux", "themes"),
       }
     }),
   )

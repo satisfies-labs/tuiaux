@@ -31,6 +31,7 @@ import {
   RepoHistory,
   RunCache,
   type ThemeSpec,
+  UserThemes,
 } from "./platform"
 import { Providers } from "./providers"
 import {
@@ -60,6 +61,7 @@ const appLayer = (cwd: string) =>
         RunCache.layer,
         HttpLive,
         Opener.layer,
+        UserThemes.layer,
       ),
     ),
     Layer.provideMerge(FileLogger),
@@ -70,6 +72,7 @@ const appLayer = (cwd: string) =>
 /** The terminal UI, until the user quits. The renderer is a scoped resource: closing restores the terminal. */
 const tui = Effect.gen(function* () {
   const { config, issues, path: configPath } = yield* AppConfig
+  const userThemes = yield* UserThemes
   const monitor = yield* Monitor
   const opener = yield* Opener
   const runInApp = Effect.runForkWith(yield* Effect.context<Monitor | Opener>())
@@ -127,7 +130,11 @@ const tui = Effect.gen(function* () {
         version: pkg.version,
         state: Atom.subscriptionRef(monitor.state),
         configPath,
-        configIssues: [...issues, ...Option.toArray(theme.issue)],
+        configIssues: [
+          ...issues,
+          ...Option.toArray(theme.issue),
+          ...userThemes.issues,
+        ],
         run: command => void runInApp(command(monitor)),
         open: url => void runInApp(opener.open(url)),
         quit: () => Effect.runSync(Deferred.succeed(quit, undefined)),

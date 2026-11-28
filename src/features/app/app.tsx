@@ -45,7 +45,7 @@ export const App = () => {
     if (app.configIssues.length > 0)
       setOverlay(
         Overlay.Notice({
-          title: "config.toml",
+          title: "Configuration",
           lines: [
             app.configPath,
             ...app.configIssues.map(i => `• ${describeIssue(i)}`),

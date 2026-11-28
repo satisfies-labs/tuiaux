@@ -31,4 +31,5 @@ export const describeIssue = (issue: ConfigIssue): string =>
         : `not valid TOML at line ${toml.line}, column ${toml.column} (${toml.message}); using defaults`,
     Unreadable: unreadable =>
       `can't be read (${unreadable.message}); using defaults`,
+    InvalidTheme: theme => `themes/${theme.file}: ${theme.message}; skipped`,
   })
