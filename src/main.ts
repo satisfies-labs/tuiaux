@@ -28,19 +28,19 @@ import {
   HttpLive,
   Opener,
   Paths,
+  Preferences,
   RepoHistory,
   RunCache,
-  type ThemeSpec,
   UserThemes,
 } from "./platform"
 import { Providers } from "./providers"
 import {
-  CATALOG,
   FALLBACK_THEME,
+  activeTheme,
   alert,
   resolveTheme,
   textMeasure,
-  themeName,
+  themeEntries,
 } from "./ui"
 
 const HELP = `tuiaux ${pkg.version} — your CI pipelines, live in your terminal
@@ -61,6 +61,7 @@ const appLayer = (cwd: string) =>
         RunCache.layer,
         HttpLive,
         Opener.layer,
+        Preferences.layer,
         UserThemes.layer,
       ),
     ),
@@ -73,6 +74,7 @@ const appLayer = (cwd: string) =>
 const tui = Effect.gen(function* () {
   const { config, issues, path: configPath } = yield* AppConfig
   const userThemes = yield* UserThemes
+  const preferences = yield* Preferences
   const monitor = yield* Monitor
   const opener = yield* Opener
   const runInApp = Effect.runForkWith(yield* Effect.context<Monitor | Opener>())
@@ -95,8 +97,18 @@ const tui = Effect.gen(function* () {
     renderer.getPalette({ timeout: 300 }),
   ).pipe(Effect.option)
 
-  const theme = themeName(config.theme.name)
-  const catalog: Readonly<Record<string, ThemeSpec>> = CATALOG
+  const themes = themeEntries(userThemes.themes)
+  const preference = yield* preferences.theme
+
+  const theme = activeTheme({
+    configured: config.theme.name,
+    preference,
+    themes,
+  })
+
+  // Ignored, never rewritten at startup: the next pick in the palette replaces it.
+  if (theme.stalePreference)
+    yield* Effect.logInfo("preferences: picked theme not found", preference?.id)
 
   const { notifications } = config
 
@@ -122,7 +134,7 @@ const tui = Effect.gen(function* () {
     createElement(Root, {
       text: textMeasure(renderer.widthMethod),
       theme: resolveTheme(
-        catalog[theme.name] ?? FALLBACK_THEME,
+        themes.find(t => t.id === theme.id)?.spec ?? FALLBACK_THEME,
         config.theme.colors,
         Option.getOrUndefined(terminal),
       ),

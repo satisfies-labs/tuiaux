@@ -1,7 +1,8 @@
 import { describe, expect, test } from "bun:test"
 import { Option } from "effect"
 
-import { CATALOG, resolveTheme, themeName } from "../../src/ui"
+import { ThemePreference } from "../../src/platform"
+import { CATALOG, activeTheme, resolveTheme, themeEntries } from "../../src/ui"
 
 const terminal = {
   palette: ["#000000", "#cc0000", "#00cc00", null],
@@ -48,20 +49,83 @@ describe("resolveTheme", () => {
   })
 })
 
-describe("themeName", () => {
-  test("a built-in name is used as is", () => {
-    expect(themeName("dracula")).toEqual({
-      name: "dracula",
-      issue: Option.none(),
-    })
+describe("themeEntries", () => {
+  test("a user theme replaces the catalog theme with the same id, marked local", () => {
+    const spec = { ...CATALOG.nord, name: "My Nord" }
+    const entries = themeEntries([{ id: "nord", spec }])
+    const nord = entries.filter(e => e.id === "nord")
+
+    expect(nord).toEqual([{ id: "nord", spec, local: true }])
+    expect(entries.find(e => e.id === "dracula")?.local).toBe(false)
+    expect(entries).toHaveLength(Object.keys(CATALOG).length)
   })
 
-  test("an unknown name falls back to terminal, with an issue to show", () => {
-    const { name, issue } = themeName("dracla")
+  test("sorted by name, case-insensitively", () => {
+    const entries = themeEntries([
+      { id: "zz", spec: { ...CATALOG.nord, name: "aardvark" } },
+    ])
 
-    expect(name).toBe("terminal")
+    const names = entries.map(e => e.spec.name.toLowerCase())
+
+    expect(entries[0]?.id).toBe("zz")
+    expect(names).toEqual(names.toSorted())
+  })
+})
+
+describe("activeTheme", () => {
+  const themes = themeEntries([])
+
+  const pick = (id: string, configTheme: string) =>
+    new ThemePreference({ id, configTheme })
+
+  test("no preference: the configured theme", () => {
+    expect(
+      activeTheme({ configured: "dracula", preference: undefined, themes }),
+    ).toEqual({ id: "dracula", issue: Option.none(), stalePreference: false })
+  })
+
+  test("a pick made since the last config edit wins", () => {
+    expect(
+      activeTheme({
+        configured: "dracula",
+        preference: pick("nord", "dracula"),
+        themes,
+      }),
+    ).toEqual({ id: "nord", issue: Option.none(), stalePreference: false })
+  })
+
+  test("a config edited since the pick wins", () => {
+    expect(
+      activeTheme({
+        configured: "dracula",
+        preference: pick("nord", "terminal"),
+        themes,
+      }),
+    ).toEqual({ id: "dracula", issue: Option.none(), stalePreference: false })
+  })
+
+  test("a pick of a theme that no longer exists is ignored and flagged", () => {
+    expect(
+      activeTheme({
+        configured: "dracula",
+        preference: pick("deleted", "dracula"),
+        themes,
+      }),
+    ).toEqual({ id: "dracula", issue: Option.none(), stalePreference: true })
+  })
+
+  test("an unknown configured theme falls back to terminal, with an issue", () => {
+    const { id, issue, stalePreference } = activeTheme({
+      configured: "dracla",
+      preference: undefined,
+      themes,
+    })
+
+    expect(id).toBe("terminal")
+    expect(stalePreference).toBe(false)
     expect(Option.getOrUndefined(issue)).toMatchObject({
       key: "theme.name",
+      expected: "a theme id, see tuiaux-themes or ~/.config/tuiaux/themes",
       got: '"dracla"',
       fallback: "terminal",
     })

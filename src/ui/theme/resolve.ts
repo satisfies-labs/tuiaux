@@ -1,11 +1,6 @@
-import { Option, Record } from "effect"
+import { Record } from "effect"
 
-import {
-  type ColorToken,
-  type Config,
-  InvalidValue,
-  type ThemeSpec,
-} from "../../platform"
+import { type ColorToken, type Config, type ThemeSpec } from "../../platform"
 import { CATALOG } from "./catalog.generated"
 
 /** Every token resolved to a color OpenTUI can paint: hex, or `transparent` for the terminal's bg. */
@@ -53,21 +48,3 @@ export const resolveTheme = (
     { ...spec.colors, ...overrides },
     (value: string, token: ColorToken) => resolveColor(token, value, terminal),
   )
-
-/** The configured theme name, or the default with an issue to show when it's unknown. */
-export const themeName = (
-  configured: string,
-): { readonly name: string; readonly issue: Option.Option<InvalidValue> } =>
-  Object.hasOwn(CATALOG, configured)
-    ? { name: configured, issue: Option.none() }
-    : {
-        name: DEFAULT_THEME_ID,
-        issue: Option.some(
-          new InvalidValue({
-            key: "theme.name",
-            expected: `one of ${Object.keys(CATALOG).join(", ")}`,
-            got: JSON.stringify(configured),
-            fallback: DEFAULT_THEME_ID,
-          }),
-        ),
-      }

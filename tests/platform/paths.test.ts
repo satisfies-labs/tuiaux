@@ -14,6 +14,7 @@ layer(testPlatform(home => ({ HOME: home })))(it => {
         configFile: `${dir}/.config/tuiaux/config.toml`,
         historyFile: `${dir}/.local/state/tuiaux/repos.json`,
         logFile: `${dir}/.local/state/tuiaux/tuiaux.log`,
+        preferencesFile: `${dir}/.local/state/tuiaux/preferences.json`,
         runCacheDir: `${dir}/.cache/tuiaux/runs`,
         themesDir: `${dir}/.config/tuiaux/themes`,
       })
@@ -35,6 +36,7 @@ layer(
       expect(paths.configFile).toBe("/xdg/config/tuiaux/config.toml")
       expect(paths.themesDir).toBe("/xdg/config/tuiaux/themes")
       expect(paths.historyFile).toBe("/xdg/state/tuiaux/repos.json")
+      expect(paths.preferencesFile).toBe("/xdg/state/tuiaux/preferences.json")
       expect(paths.runCacheDir).toBe("/xdg/cache/tuiaux/runs")
     }),
   )
