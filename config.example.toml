@@ -7,8 +7,9 @@
 
 [theme]
 # "terminal" (default) inherits your terminal's colors.
-# Built-in: terminal, tuiaux-dark, tuiaux-light, tokyo-night, catppuccin-mocha, catppuccin-latte,
-#           gruvbox-dark, nord, dracula, rose-pine, kanagawa
+# Any theme id: the catalog at https://github.com/satisfies-labs/tuiaux-themes, or your own files in
+# ~/.config/tuiaux/themes/<id>.toml. "Change theme…" in the command palette (Ctrl-K) picks one live;
+# that pick wins until you change this value.
 name = "terminal"
 
 # Override any color: "#rrggbb", "default" (the terminal's own fg/bg) or "ansi:0".."ansi:15".

@@ -69,3 +69,17 @@ Whether the last fetch for a repo succeeded or is failing, and when it retries.
 
 **Host issue**:
 A problem affecting every repo of a provider at once (missing or invalid credentials, rate limit).
+
+## Themes
+
+**Theme**:
+A named set of the 11 color tokens, with an author and a variant (dark, light, auto), identified by its file name.
+_Avoid_: color scheme, palette (the palette is the command palette)
+
+**Catalog**:
+The themes of `satisfies-labs/tuiaux-themes`, bundled in the binary at build.
+_Avoid_: built-in themes, registry
+
+**User theme**:
+A theme file in `~/.config/tuiaux/themes/`; it replaces a catalog theme with the same id.
+_Avoid_: custom theme

@@ -21,7 +21,8 @@
 
 - [ ] Job logs in the run detail (GitHub `/actions/jobs/{id}/logs`, GitLab `/jobs/{id}/trace`), follow mode, jump to the error
 - [ ] Rerun / cancel (with confirmation), exposed through provider `capabilities`
-- [ ] User theme files in `~/.config/tuiaux/themes/*.toml`
+- [x] User theme files in `~/.config/tuiaux/themes/*.toml`
+- [x] Community themes catalog (`satisfies-labs/tuiaux-themes`) and a theme picker in the palette
 - [x] Repo list filtering (`/`, `f` for failing repos)
 
 ## Ideas

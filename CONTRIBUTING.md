@@ -34,3 +34,7 @@ bun run dev          # the TUI, in the current repo (needs `gh` or `glab` logged
 ## Adding a provider
 
 See [docs/providers.md](docs/providers.md) — it's one folder, one interface and one fixture-based test.
+
+## Adding a theme
+
+Themes live in [satisfies-labs/tuiaux-themes](https://github.com/satisfies-labs/tuiaux-themes): open the pull request there. `bun run themes check <dir>` validates theme files; `bun run themes sync [<dir>]` regenerates `src/ui/theme/catalog.generated.ts` (a weekly workflow does it for you).
