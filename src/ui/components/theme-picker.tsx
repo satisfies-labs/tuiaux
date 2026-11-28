@@ -69,12 +69,14 @@ export const ThemePicker = ({ close }: { readonly close: () => void }) => {
   const [initial] = useState(active)
   const [query, setQuery] = useState("")
 
-  const [cursor, setCursor] = useState(() =>
+  // On the theme active at open when it is listed, else on the best match.
+  const cursorFor = (value: string) =>
     Math.max(
       0,
-      app.themes.findIndex(t => t.id === initial),
-    ),
-  )
+      themeItems(app.themes, value).findIndex(t => t.id === initial),
+    )
+
+  const [cursor, setCursor] = useState(() => cursorFor(""))
 
   const items = themeItems(app.themes, query)
   const selected = Math.min(cursor, Math.max(0, items.length - 1))
@@ -86,12 +88,10 @@ export const ThemePicker = ({ close }: { readonly close: () => void }) => {
     Math.min(14, Math.floor(terminal.height * 0.6) - 4),
   )
 
-  // What is highlighted is what is shown.
-  const previewed = entry?.id
+  // What is highlighted is what is shown; with no match, the theme active at open.
+  const previewed = entry?.id ?? initial
 
-  useEffect(() => {
-    if (previewed !== undefined) set(previewed)
-  }, [previewed, set])
+  useEffect(() => set(previewed), [previewed, set])
 
   useKeyboard(key => {
     if (key.name === "escape") {
@@ -135,7 +135,7 @@ export const ThemePicker = ({ close }: { readonly close: () => void }) => {
           cursorColor={theme.accent}
           onInput={value => {
             setQuery(value)
-            setCursor(0)
+            setCursor(cursorFor(value))
           }}
         />
       </box>

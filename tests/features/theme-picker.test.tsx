@@ -72,3 +72,27 @@ test("enter keeps the theme, saves it and confirms", async () => {
   expect(app.saved()).toEqual(["nord"])
   expect(app.frame()).toContain("theme: Nord")
 })
+
+test("clearing the filter goes back to the theme active at open", async () => {
+  const app = await open()
+
+  await app.press(..."nord")
+  expect(app.active()).toBe("nord")
+
+  await app.press("BACKSPACE", "BACKSPACE", "BACKSPACE", "BACKSPACE")
+
+  expect(app.active()).toBe("tuiaux-dark")
+})
+
+test("no match shows the theme active at open and enter does nothing", async () => {
+  const app = await open()
+
+  await app.press(..."xqxq")
+  expect(app.frame()).toContain("No matches")
+  expect(app.active()).toBe("tuiaux-dark")
+
+  await app.interact(() => app.setup.mockInput.pressEnter())
+
+  expect(app.frame()).toContain("─ Theme ─")
+  expect(app.saved()).toEqual([])
+})
