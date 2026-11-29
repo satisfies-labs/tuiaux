@@ -1,0 +1,16 @@
+name = "Terminal"
+author = "satisfies-labs"
+variant = "auto"
+
+[colors]
+bg = "default"
+surface = "ansi:0"
+selection = "ansi:8"
+line = "ansi:8"
+text = "default"
+muted = "ansi:7"
+accent = "ansi:4"
+success = "ansi:2"
+running = "ansi:3"
+failure = "ansi:1"
+idle = "ansi:8"

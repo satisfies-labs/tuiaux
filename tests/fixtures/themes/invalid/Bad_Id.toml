@@ -1,0 +1,16 @@
+name = "Nord"
+author = "satisfies-labs"
+variant = "dark"
+
+[colors]
+bg = "#2e3440"
+surface = "#3b4252"
+selection = "#434c5e"
+line = "#4c566a"
+text = "#eceff4"
+muted = "#d8dee9"
+accent = "#88c0d0"
+success = "#a3be8c"
+running = "#ebcb8b"
+failure = "#bf616a"
+idle = "#616e88"
