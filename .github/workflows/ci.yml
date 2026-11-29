@@ -4,6 +4,9 @@ on:
   push:
     branches: [main]
   pull_request:
+  # Release PRs are opened with GITHUB_TOKEN, which triggers no workflow: run this by hand on
+  # their branch to report the checks main requires (gh workflow run CI --ref <branch>).
+  workflow_dispatch:
 
 concurrency:
   group: ci-${{ github.ref }}
