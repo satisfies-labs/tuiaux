@@ -1,6 +1,6 @@
 {
   "name": "tuiaux",
-  "version": "0.0.0",
+  "version": "1.0.0",
   "private": true,
   "description": "Your CI pipelines, live in your terminal. A TUI for GitHub Actions and GitLab CI, built with OpenTUI.",
   "keywords": [
