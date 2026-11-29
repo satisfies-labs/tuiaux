@@ -28,6 +28,7 @@
     "*.toml",
     "*.tsbuildinfo",
     "bun.lock",
+    ".release-please-manifest.json",
     ".agent/**",
     ".agents/**",
     ".claude/**",
