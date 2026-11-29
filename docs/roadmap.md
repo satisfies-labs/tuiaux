@@ -13,9 +13,9 @@
 ## Before the first release
 
 - [ ] Try it against a real GitLab project with `glab`, including a token kept in the system keyring
-- [ ] Verify built-in theme colors against each theme's official repo
-- [ ] README GIF (VHS tape in `docs/demo.tape`)
-- [ ] First release: binaries
+- [x] Verify built-in theme colors against each theme's official repo
+- [x] README GIF (VHS tape in `docs/demo.tape`)
+- [x] First release: binaries
 
 ## v1.1
 
@@ -65,5 +65,5 @@ headless command, tokens in config or other hosts would need a new ADR first.
 - [ ] GitHub Enterprise and self-hosted GitLab (needs ADR 0004 revisited)
 - [ ] Local CI: run lint / test jobs locally (e.g. `act`) in the same UI (needs a headless runner, ADR 0007)
 - [ ] More providers: Gitea / Forgejo Actions, Woodpecker, Buildkite
-- [ ] Homebrew tap
+- [x] Homebrew tap (`satisfies-labs/homebrew-tap`)
 - [ ] Windows support
