@@ -1,5 +1,7 @@
 # Changelog
 
+All notable changes are documented here. This file is maintained by [release-please](https://github.com/googleapis/release-please) from [Conventional Commits](https://www.conventionalcommits.org/).
+
 ## 1.0.0 (2026-11-29)
 
 
@@ -44,7 +46,3 @@
 * **themes:** report an unknown theme.name even when a pick applies ([3514588](https://github.com/satisfies-labs/tuiaux/commit/3514588fdf5ea96bed427de5b787cee7f67b3a2f))
 * **themes:** sort user themes by id ([4d1fc2b](https://github.com/satisfies-labs/tuiaux/commit/4d1fc2bf7111da7758f958a72a31ddbbb12cbab2))
 * **ui:** measure text with the renderer ([bf02a24](https://github.com/satisfies-labs/tuiaux/commit/bf02a24aefbbd7e2398060e3355126788ee3a385))
-
-## Changelog
-
-All notable changes are documented here. This file is maintained by [release-please](https://github.com/googleapis/release-please) from [Conventional Commits](https://www.conventionalcommits.org/).
