@@ -63,7 +63,7 @@ Valeurs possibles : `#rrggbb`, `default` (fg/bg du terminal), `ansi:N` (index de
 Tokens : `bg`, `surface`, `line`, `text`, `muted`, `success`, `running`, `failure`, `idle`.
 Les fichiers sont dans `themes/` (`.toml` un par thème + `themes.json`) et typés dans `dev/tokens.ts`.
 
-> ⚠️ Les hex des thèmes tiers ont été repris de mémoire : vérifie-les contre les dépôts officiels de chaque thème avant la release. Rose Pine n'a pas de vert, `success` utilise *foam*.
+> Third-party theme colors were checked against each theme's official palette on 2026-11-29. Exceptions: Dracula's `muted` (`#bfc3d9`) is a tint derived for readability, and Rosé Pine has no green, so `success` uses *foam*.
 
 ## Logo dans le terminal
 
