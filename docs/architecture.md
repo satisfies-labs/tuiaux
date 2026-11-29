@@ -256,4 +256,4 @@ XDG variables are honoured. Tokens are never written anywhere.
 
 ## Distribution
 
-`bun build --compile` standalone binaries per OS/arch (built natively on each OS in CI). No npm package. Homebrew, `.deb`/`.rpm` and a Nix flake later, all built from those binaries.
+`bun build --compile` standalone binaries per OS/arch (built natively on each OS in CI). No npm package. Homebrew through [`satisfies-labs/homebrew-tap`](https://github.com/satisfies-labs/homebrew-tap), which picks up each release's binaries; `.deb`/`.rpm` and a Nix flake later.

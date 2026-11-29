@@ -88,14 +88,14 @@ Migration (behaviour unchanged except hints):
 - `features/app/app.tsx`: builds globals `quit` (`q`, `ctrl+c`, hint "quit"), `refresh` (`r`, hint "refresh", flashes "refreshing…"), `help` (`?`, hint none — opens `Overlay.Notice` listing commands until Task 2 replaces it with the palette). Provides `GlobalCommandsContext`. On mount, if `configIssues.length > 0`, sets `Overlay.Notice({ title: "config.toml", lines: [configPath, ...issues.map(i => "• " + describeIssue(i))] })`. `ctrl+c`/`q` must still quit while an overlay is open: App keeps a tiny `useKeyboard` for `ctrl+c` only.
 - Dashboard/RunDetail/Watch: the `switch` blocks become `Command` arrays in the same file (same keys, same effects), returned as `<Screen commands={…}>`. `active` prop and `*_HINTS` exports go. Forget uses `Overlay.Confirm({ title: "forget repo", message: …, confirm: "forget", run })`; `forgetAtom` goes.
 
-- [ ] **Step 1: failing tests** — `tests/ui/commands.test.ts`:
+- [x] **Step 1: failing tests** — `tests/ui/commands.test.ts`:
   - `matchKey` picks `"j"` for `{name:"j",sequence:"j",ctrl:false}`; `"down"` for name `down`; `"?"` for sequence `?`; `"ctrl+k"` only when `ctrl`; `"k"` does not match ctrl+k; first wins on duplicate keys.
   - `keyLabel("return") === "⏎"`, `keyLabel("ctrl+k") === "^K"`, `keyLabel("escape") === "esc"`.
   - `tests/features/app.test.tsx`: at 80×24 the last row contains `q quit`? No — contains `^K commands` and no row is longer than 80; `? `-help test now expects a Notice titled `keys` listing `quit` once (B1: assert `frame.split("esc").length` ≤ 2 inside the dialog and no React duplicate-key warning by spying `console.error`).
-- [ ] **Step 2:** `bun test tests/ui/commands.test.ts tests/features` → fails (module missing).
-- [ ] **Step 3:** implement as above; update existing feature tests only where they asserted removed hint text.
-- [ ] **Step 4:** `bun run check` → green.
-- [ ] **Step 5:** `git commit -m "refactor(ui): drive keys and hints from one command registry"`
+- [x] **Step 2:** `bun test tests/ui/commands.test.ts tests/features` → fails (module missing).
+- [x] **Step 3:** implement as above; update existing feature tests only where they asserted removed hint text.
+- [x] **Step 4:** `bun run check` → green.
+- [x] **Step 5:** `git commit -m "refactor(ui): drive keys and hints from one command registry"`
 
 ### Task 2: Command palette
 
@@ -110,11 +110,11 @@ Palette behaviour: `Dialog` titled `Commands`, width `min(72, termWidth - 8)`, l
 
 Globals added: `palette` (`ctrl+k`, `:`, `?`; status-line tail already shows `^K`), `about` (palette only, title `About tuiaux`, opens `Notice({ title: "tuiaux", lines: ["tuiaux v" + version, configPath] })`). The `help` Notice from Task 1 goes. Every command gets a palette-worthy `title` (e.g. `Open run details`, `Watch run`, `Open in browser`, `Forget repo`, `Refresh now`, `Quit`); `j/k/↑/↓/tab/h/l` get `palette: false`.
 
-- [ ] **Step 1: failing tests** — `fuzzy.test.ts`: `fuzzyScore("ci","CI #412") > fuzzyScore("ci","pick it")`; `fuzzyScore("xyz","CI") === undefined`; `fuzzyScore("","x") === 0`; `fuzzyScore("ptf","portfolio")` defined. `palette.test.tsx`: `ctrl+k` opens `─ Commands ─`; typing `forg` shows `Forget repo` and not `Quit`; typing `q` then `r` types `qr` (app not quit, no `refresh` command recorded); typing `zzzz` shows `No matches` and `⏎` leaves it open; typing `web` ⏎ selects `acme/web` in the Repos panel; `?` opens the same palette; `About tuiaux` ⏎ shows `tuiaux v1.2.3`; `esc` closes.
-- [ ] **Step 2:** run them → fail.
-- [ ] **Step 3:** implement.
-- [ ] **Step 4:** `bun run check` → green.
-- [ ] **Step 5:** `git commit -m "feat(ui): add command palette"`
+- [x] **Step 1: failing tests** — `fuzzy.test.ts`: `fuzzyScore("ci","CI #412") > fuzzyScore("ci","pick it")`; `fuzzyScore("xyz","CI") === undefined`; `fuzzyScore("","x") === 0`; `fuzzyScore("ptf","portfolio")` defined. `palette.test.tsx`: `ctrl+k` opens `─ Commands ─`; typing `forg` shows `Forget repo` and not `Quit`; typing `q` then `r` types `qr` (app not quit, no `refresh` command recorded); typing `zzzz` shows `No matches` and `⏎` leaves it open; typing `web` ⏎ selects `acme/web` in the Repos panel; `?` opens the same palette; `About tuiaux` ⏎ shows `tuiaux v1.2.3`; `esc` closes.
+- [x] **Step 2:** run them → fail.
+- [x] **Step 3:** implement.
+- [x] **Step 4:** `bun run check` → green.
+- [x] **Step 5:** `git commit -m "feat(ui): add command palette"`
 
 ### Task 3: Navigation with history and a tabbed header
 
@@ -135,11 +135,11 @@ Header: `● tuiaux` then `Tabs` (`1 Dashboard`, `2 Run`, `3 Watch`; 2 and 3 ena
 
 Globals: `1`/`2`/`3` (`palette` titles `Go to dashboard` / `Go to run` / `Go to watch`, no hint), `]`/`[` next/previous enabled tab. View `esc`/`backspace` commands call `back()` (fixes B4). All `setView(...)` call sites use `go`.
 
-- [ ] **Step 1: failing tests** — `navigation.test.ts`: `go` from Dashboard to RunDetail(r) sets `lastRun = r` and history `[Dashboard]`; `back` after Dashboard→RunDetail→Watch returns RunDetail; `back` on empty history gives Dashboard; history never exceeds 10. `app.test.tsx`: header shows `1 Dashboard` and not `v1.2.3`; `2` before any run opened leaves the Dashboard; after `⏎` on a run then `w`, `esc` shows the run detail, not the dashboard; in run detail for a run removed from state, `esc` returns to dashboard.
-- [ ] **Step 2:** run → fail.
-- [ ] **Step 3:** implement.
-- [ ] **Step 4:** `bun run check` → green.
-- [ ] **Step 5:** `git commit -m "feat(ui): add tabs and back navigation"`
+- [x] **Step 1: failing tests** — `navigation.test.ts`: `go` from Dashboard to RunDetail(r) sets `lastRun = r` and history `[Dashboard]`; `back` after Dashboard→RunDetail→Watch returns RunDetail; `back` on empty history gives Dashboard; history never exceeds 10. `app.test.tsx`: header shows `1 Dashboard` and not `v1.2.3`; `2` before any run opened leaves the Dashboard; after `⏎` on a run then `w`, `esc` shows the run detail, not the dashboard; in run detail for a run removed from state, `esc` returns to dashboard.
+- [x] **Step 2:** run → fail.
+- [x] **Step 3:** implement.
+- [x] **Step 4:** `bun run check` → green.
+- [x] **Step 5:** `git commit -m "feat(ui): add tabs and back navigation"`
 
 ### Task 4: Table component and responsive layout
 
@@ -165,11 +165,11 @@ Layout decisions (spec §5.6):
 - Jobs panel height = `clamp(jobs.length + 3, 5, floor(content / 2))`; runs table takes the rest. Run meta moves into the jobs panel title: `Jobs · CI #412 · a1b2c3d · push on main`.
 - `Panel` gains `innerWidth` helper export `panelInner(width) = width - 4`; remove magic `width - 4 - …` arithmetic in features.
 
-- [ ] **Step 1: failing tests** — `columns.test.ts`: at width 100 all runs columns kept; at 60 `event` and `branch` dropped, `time` kept with width 8; flex gets the remainder exactly (sum + gaps === width). Dashboard tests at 80×24 and 60×20: every frame line ≤ width, `13:05:11`-style time never cut (assert a full `h:mm:ss` or `m:ss` string present), `● 0 failed` absent, failing repo row contains `!` and `repo not found`, repo row shows `portfolio-2026` untruncated.
-- [ ] **Step 2:** run → fail.
-- [ ] **Step 3:** implement; migrate the five list renderers.
-- [ ] **Step 4:** `bun run check` → green.
-- [ ] **Step 5:** `git commit -m "feat(ui): add responsive table and rework dashboard layout"`
+- [x] **Step 1: failing tests** — `columns.test.ts`: at width 100 all runs columns kept; at 60 `event` and `branch` dropped, `time` kept with width 8; flex gets the remainder exactly (sum + gaps === width). Dashboard tests at 80×24 and 60×20: every frame line ≤ width, `13:05:11`-style time never cut (assert a full `h:mm:ss` or `m:ss` string present), `● 0 failed` absent, failing repo row contains `!` and `repo not found`, repo row shows `portfolio-2026` untruncated.
+- [x] **Step 2:** run → fail.
+- [x] **Step 3:** implement; migrate the five list renderers.
+- [x] **Step 4:** `bun run check` → green.
+- [x] **Step 5:** `git commit -m "feat(ui): add responsive table and rework dashboard layout"`
 
 ### Task 5: Filter, empty states, flash feedback
 
@@ -181,8 +181,8 @@ Layout decisions (spec §5.6):
 
 Dashboard commands: `/` (hint `filter`, title `Filter repos`) opens `Overlay.Prompt({ title: "filter repos", initial: query, submit })`; `f` (title `Show failing repos only` / `Show all repos`, hint none) toggles; `escape` in the dashboard clears an active filter (only present while one is set). Flash after `o` → `opened in browser`, forget → `forgot <path>`. Empty states replace the plain texts (no repos, no runs, filter matches nothing: `No repo matches "<query>"` + `esc clears the filter`). Watch: card vertically centered (`justifyContent="center"`), width `min(64, width - 2)`, job durations after names when the line fits.
 
-- [ ] **Step 1: failing tests** — `/` then type `web` ⏎ → only `acme/web` listed and summary shows `filter: web`; `esc` → both repos back; `f` with one failing repo lists only it; `o` shows `opened in browser` in the last row; `applyFilter` unit cases in `tests/features/dashboard-model.test.ts`.
-- [ ] **Step 2:** run → fail.
-- [ ] **Step 3:** implement.
-- [ ] **Step 4:** `bun run check` → green; update `docs/architecture.md` Keys table and UI section, `docs/roadmap.md` (tick filtering and quick jump).
-- [ ] **Step 5:** `git commit -m "feat(dashboard): add repo filter and empty states"`
+- [x] **Step 1: failing tests** — `/` then type `web` ⏎ → only `acme/web` listed and summary shows `filter: web`; `esc` → both repos back; `f` with one failing repo lists only it; `o` shows `opened in browser` in the last row; `applyFilter` unit cases in `tests/features/dashboard-model.test.ts`.
+- [x] **Step 2:** run → fail.
+- [x] **Step 3:** implement.
+- [x] **Step 4:** `bun run check` → green; update `docs/architecture.md` Keys table and UI section, `docs/roadmap.md` (tick filtering and quick jump).
+- [x] **Step 5:** `git commit -m "feat(dashboard): add repo filter and empty states"`

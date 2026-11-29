@@ -26,7 +26,10 @@ GitHub Actions and GitLab CI in one keyboard-driven TUI, built with <a href="htt
 ## Install
 
 ```sh
-# standalone binary (Linux / macOS, x64 / arm64)
+# Homebrew (macOS / Linux)
+brew install satisfies-labs/tap/tuiaux
+
+# or the standalone binary (Linux / macOS, x64 / arm64)
 curl -fsSL https://github.com/satisfies-labs/tuiaux/releases/latest/download/tuiaux-$(uname -s | tr A-Z a-z)-$(uname -m | sed 's/x86_64/x64/;s/aarch64/arm64/').tar.gz | tar -xz
 ./tuiaux --version
 ```
