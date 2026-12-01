@@ -15,7 +15,6 @@ import {
   isActive,
 } from "../domain"
 
-/** Whether the last fetch of a repo worked; when failing, when it's retried (undefined: on refresh). */
 export type RepoHealth = Data.TaggedEnum<{
   Ok: {}
   Failing: {
@@ -27,7 +26,6 @@ export type RepoHealth = Data.TaggedEnum<{
 
 export const RepoHealth = Data.taggedEnum<RepoHealth>()
 
-/** A problem affecting every repo of a host at once. */
 export type HostIssue = AuthMissing | Unauthorized | RateLimited
 
 interface Host {
@@ -35,33 +33,26 @@ interface Host {
   readonly host: string
 }
 
-const sameHost = (a: Host, b: Host) => a.kind === b.kind && a.host === b.host
-
 export const hostKey = (host: Host) => `${host.kind}:${host.host}`
 
-/** An active run reached a final status. */
+const sameHost = (a: Host, b: Host) => hostKey(a) === hostKey(b)
+
 export interface RunSettled {
   readonly run: Run
-  /** The previous settled run of the same workflow and branch, when listed (tells "recovered"). */
   readonly previous: Run | undefined
 }
 
-/** The run open in the detail view, with its jobs. */
 export interface FocusedRun {
   readonly run: RunRef
   readonly jobs: ReadonlyArray<Job>
   readonly error: ProviderError | undefined
 }
 
-/** One row of the repo list. */
 export class RepoEntry extends Data.Class<{
   readonly repo: RepoRef
-  /** The repo tuiaux was started in: listed first and always hot. */
   readonly current: boolean
-  /** Newest first. */
   readonly runs: ReadonlyArray<Run>
   readonly fetchedAt: Date | undefined
-  /** `runs` comes from the disk cache, not from this session. */
   readonly stale: boolean
   readonly health: RepoHealth
 }> {
@@ -69,7 +60,6 @@ export class RepoEntry extends Data.Class<{
     return this.runs.some(run => isActive(run.status))
   }
 
-  /** Gone, or invisible with this token: not polled again until refresh. */
   get isGone(): boolean {
     return (
       RepoHealth.$is("Failing")(this.health) &&
@@ -88,7 +78,11 @@ export class RepoEntry extends Data.Class<{
     })
   }
 
-  failing(error: ProviderError, at: Date, nextRetryAt: Date | undefined) {
+  failing(
+    error: ProviderError,
+    at: Date,
+    nextRetryAt: Date | undefined,
+  ): RepoEntry {
     const since = RepoHealth.$is("Failing")(this.health)
       ? this.health.since
       : at
@@ -100,10 +94,8 @@ export class RepoEntry extends Data.Class<{
   }
 }
 
-/** Everything the Monitor knows. Immutable: each change returns a new state. */
 export class MonitorState extends Data.Class<{
   readonly inGitRepo: boolean
-  /** Current repo first, then remembered repos, most recent first. */
   readonly repos: ReadonlyArray<RepoEntry>
   readonly hostIssues: ReadonlyArray<HostIssue>
   readonly focusedRepo: RepoKey | undefined
@@ -113,20 +105,19 @@ export class MonitorState extends Data.Class<{
     return this.repos.find(entry => entry.repo.key === repo.key)
   }
 
-  /**
-   * Repos to poll: the current one, the focused one, and any with an active run (cached ones too, so
-   * a run can't stay "running" forever). Never a gone repo or one whose host has an issue.
-   */
   get hotRepos(): ReadonlyArray<RepoRef> {
-    return this.repos.flatMap(entry =>
-      !entry.isGone &&
-      !this.hostIssues.some(issue => sameHost(issue, entry.repo)) &&
-      (entry.current ||
-        entry.repo.key === this.focusedRepo ||
-        entry.hasActiveRun)
-        ? [entry.repo]
-        : [],
-    )
+    return this.repos
+      .values()
+      .filter(
+        entry =>
+          !entry.isGone &&
+          !this.hostIssues.some(issue => sameHost(issue, entry.repo)) &&
+          (entry.current ||
+            entry.repo.key === this.focusedRepo ||
+            entry.hasActiveRun),
+      )
+      .map(entry => entry.repo)
+      .toArray()
   }
 
   isRunActive(run: RunRef): boolean {
@@ -185,25 +176,20 @@ export class MonitorState extends Data.Class<{
     return this.updateFocused(run, () => ({ run, jobs, error: undefined }))
   }
 
-  /** Keeps the last jobs shown, with the error. */
   withJobsError(run: RunRef, error: ProviderError): MonitorState {
     return this.updateFocused(run, focused => ({ ...focused, error }))
   }
 
-  /** After a manual refresh: no host issue, no failing repo. */
   refreshed(): MonitorState {
     return new MonitorState({
       ...this,
       hostIssues: [],
-      repos: this.repos.map(entry =>
-        RepoHealth.$is("Failing")(entry.health)
-          ? new RepoEntry({ ...entry, health: RepoHealth.Ok() })
-          : entry,
+      repos: this.repos.map(
+        entry => new RepoEntry({ ...entry, health: RepoHealth.Ok() }),
       ),
     })
   }
 
-  /** Drops a remembered repo; the current repo stays listed. */
   forget(repo: RepoRef): MonitorState {
     return new MonitorState({
       ...this,
@@ -213,7 +199,6 @@ export class MonitorState extends Data.Class<{
     })
   }
 
-  /** Only while `run` is still the focused one: a late answer for a closed run is dropped. */
   private updateFocused(
     run: RunRef,
     update: (focused: FocusedRun) => FocusedRun,
@@ -238,37 +223,28 @@ export class MonitorState extends Data.Class<{
   }
 }
 
-export const isHostIssue = (error: ProviderError): error is HostIssue =>
-  Predicate.isTagged(error, "AuthMissing") ||
-  Predicate.isTagged(error, "Unauthorized") ||
-  Predicate.isTagged(error, "RateLimited")
-
-/** Runs that went from active to final between two fetches, with the run they follow. */
 export const settledRuns = (
   before: ReadonlyArray<Run>,
   after: ReadonlyArray<Run>,
 ): ReadonlyArray<RunSettled> => {
   const previousById = new Map(before.map(run => [run.ref.id, run]))
 
-  return after.flatMap(run =>
-    hasSettled(previousById.get(run.ref.id), run)
-      ? [
-          {
-            run,
-            previous: after.find(
-              other =>
-                other.workflow === run.workflow &&
-                other.branch === run.branch &&
-                other.createdAt < run.createdAt &&
-                !isActive(other.status),
-            ),
-          },
-        ]
-      : [],
-  )
+  return after
+    .values()
+    .filter(run => hasSettled(previousById.get(run.ref.id), run))
+    .map(run => ({
+      run,
+      previous: after.find(
+        other =>
+          other.workflow === run.workflow &&
+          other.branch === run.branch &&
+          other.createdAt < run.createdAt &&
+          !isActive(other.status),
+      ),
+    }))
+    .toArray()
 }
 
-/** Wait after the n-th consecutive transient failure: 10 s, 20 s, 40 s… up to 5 min. */
 export const backoff = (failures: number): Duration.Duration =>
   Duration.min(
     Duration.times(Duration.seconds(10), 2 ** Math.max(0, failures - 1)),

@@ -4,10 +4,6 @@ import { Git, RepoHistory, RunCache } from "../platform"
 import { Providers } from "../providers"
 import { MonitorState, RepoEntry, RepoHealth } from "./state"
 
-/**
- * The repos to list at startup: the repo of `cwd` first (when a provider hosts its remote), then
- * remembered repos, each drawn from its cached runs.
- */
 export const loadRepos = Effect.fn("Monitor.loadRepos")(function* (
   cwd: string,
 ) {

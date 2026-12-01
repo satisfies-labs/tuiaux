@@ -46,20 +46,13 @@ const now = Effect.map(Clock.currentTimeMillis, millis => new Date(millis))
 
 const stop: Next = Option.none()
 
-/**
- * Keeps the CI picture of the listed repos up to date and announces settled runs. Polls only hot
- * repos, one fiber each, reconciled on every state change. The policy lives in `MonitorState`.
- */
 export class Monitor extends Context.Service<
   Monitor,
   {
     readonly state: SubscriptionRef.SubscriptionRef<MonitorState>
     readonly settled: Stream.Stream<RunSettled>
-    /** The repo under the cursor: hot while focused. */
     readonly focusRepo: (repo: RepoRef | undefined) => Effect.Effect<void>
-    /** The run open in the detail view: its jobs are polled while it's active. */
     readonly focusRun: (run: RunRef | undefined) => Effect.Effect<void>
-    /** Polls everything now and retries stopped hosts and repos. */
     readonly refresh: Effect.Effect<void>
     readonly forget: (repo: RepoRef) => Effect.Effect<void>
   }
@@ -89,88 +82,116 @@ export class Monitor extends Context.Service<
             Duration.seconds(active ? intervals.active : intervals.idle),
           )
 
-        const rememberOnce = (repo: RepoRef) =>
-          Effect.gen(function* () {
-            if (HashSet.has(yield* Ref.get(remembered), repo.key)) return
+        const rememberOnce = Effect.fn("Monitor.rememberOnce")(function* (
+          repo: RepoRef,
+        ) {
+          const isNew = yield* Ref.modify(remembered, keys => [
+            !HashSet.has(keys, repo.key),
+            HashSet.add(keys, repo.key),
+          ])
+          if (!isNew) return
 
-            const checkout = Option.exists(current, c => c.key === repo.key)
-              ? Option.getOrUndefined(local)
-              : undefined
-
-            yield* history.remember({
-              repo,
-              localPath: checkout?.root,
-              branch: checkout && Option.getOrUndefined(checkout.branch),
-            })
-            yield* Ref.update(remembered, HashSet.add(repo.key))
-          })
-
-        // Side effects before the state update, which may make the repo cold and interrupt us.
-        const recordRuns = (repo: RepoRef, runs: ReadonlyArray<Run>) =>
-          Effect.gen(function* () {
-            const at = yield* now
-            const previous = (yield* SubscriptionRef.get(state)).entry(repo)
-
-            // Only this session's data: runs that settled while tuiaux was closed are no news.
-            if (previous !== undefined && !previous.stale)
-              yield* PubSub.publishAll(
-                settled,
-                settledRuns(previous.runs, runs),
-              )
-
-            if (previous === undefined || !sameRuns(previous.runs, runs))
-              yield* cache.write(new CachedRuns({ repo, runs, fetchedAt: at }))
-
-            if (runs.length > 0) yield* rememberOnce(repo)
-
-            yield* update(s => s.fetched(repo, runs, at))
-          }).pipe(Effect.uninterruptible)
-
-        const retry = (repo: RepoRef, error: ProviderError, failures: number) =>
-          Effect.gen(function* () {
-            const at = yield* now
-            const delay = backoff(failures)
-            const retryAt = new Date(at.getTime() + Duration.toMillis(delay))
-
-            yield* update(s => s.failing(repo, error, at, retryAt))
-
-            return Option.some(delay)
-          })
-
-        const giveUp = (repo: RepoRef, error: ProviderError) =>
-          now.pipe(
-            Effect.flatMap(at =>
-              update(s => s.failing(repo, error, at, undefined)),
-            ),
-            Effect.as(stop),
+          const checkout = Option.filter(local, () =>
+            Option.exists(current, c => c.key === repo.key),
           )
 
-        /** A rate limit pauses the host until its reset; a credentials problem until refresh. */
-        const blockHost = (repo: RepoRef, issue: HostIssue) =>
-          Effect.gen(function* () {
-            const at = yield* now
+          yield* history.remember({
+            repo,
+            localPath: Option.getOrUndefined(Option.map(checkout, c => c.root)),
+            branch: Option.getOrUndefined(
+              Option.flatMap(checkout, c => c.branch),
+            ),
+          })
+        })
 
-            const resumeAt = Match.valueTags(issue, {
-              RateLimited: limited => limited.resetAt,
-              AuthMissing: () => undefined,
-              Unauthorized: () => undefined,
-            })
+        const recordRuns = Effect.fn("Monitor.recordRuns")(function* (
+          repo: RepoRef,
+          runs: ReadonlyArray<Run>,
+        ) {
+          const at = yield* now
+          const previous = (yield* SubscriptionRef.get(state)).entry(repo)
 
-            yield* update(s =>
-              s.failing(repo, issue, at, resumeAt).block(issue),
+          if (previous !== undefined && !previous.stale)
+            yield* PubSub.publishAll(settled, settledRuns(previous.runs, runs))
+
+          if (previous === undefined || !sameRuns(previous.runs, runs))
+            yield* cache.write(new CachedRuns({ repo, runs, fetchedAt: at }))
+
+          if (runs.length > 0) yield* rememberOnce(repo)
+
+          yield* update(s => s.fetched(repo, runs, at))
+        }, Effect.uninterruptible)
+
+        const markFailing = Effect.fn("Monitor.markFailing")(function* (
+          repo: RepoRef,
+          error: ProviderError,
+          next: Next,
+        ) {
+          const at = yield* now
+          const retryAt = Option.map(
+            next,
+            delay => new Date(at.getTime() + Duration.toMillis(delay)),
+          )
+
+          yield* update(s =>
+            s.failing(repo, error, at, Option.getOrUndefined(retryAt)),
+          )
+
+          return next
+        })
+
+        const blockHost = Effect.fn("Monitor.blockHost")(function* (
+          repo: RepoRef,
+          issue: HostIssue,
+        ) {
+          const at = yield* now
+
+          const resumeAt = Match.valueTags(issue, {
+            RateLimited: limited => limited.resetAt,
+            AuthMissing: () => undefined,
+            Unauthorized: () => undefined,
+          })
+
+          yield* update(s => s.failing(repo, issue, at, resumeAt).block(issue))
+
+          if (resumeAt !== undefined)
+            yield* FiberMap.run(
+              hostTimers,
+              hostKey(issue),
+              Effect.sleep(
+                Duration.millis(resumeAt.getTime() - at.getTime()),
+              ).pipe(Effect.andThen(update(s => s.unblock(issue)))),
             )
 
-            if (resumeAt !== undefined)
-              yield* FiberMap.run(
-                hostTimers,
-                hostKey(issue),
-                Effect.sleep(
-                  Duration.millis(resumeAt.getTime() - at.getTime()),
-                ).pipe(Effect.andThen(update(s => s.unblock(issue)))),
-              )
+          return stop
+        })
 
-            return stop
-          })
+        const onRunsFailure =
+          (repo: RepoRef) =>
+          (error: ProviderError, failures: number): Effect.Effect<Next> =>
+            Effect.logWarning(`monitor: runs of ${repo.key}`, error).pipe(
+              Effect.andThen(
+                Match.value(error).pipe(
+                  Match.tag(
+                    "AuthMissing",
+                    "Unauthorized",
+                    "RateLimited",
+                    issue => blockHost(repo, issue),
+                  ),
+                  Match.when({ _tag: "NotFound", resource: "repo" }, missing =>
+                    markFailing(repo, missing, stop),
+                  ),
+                  Match.tag("NotFound", "Network", "Unexpected", transient =>
+                    markFailing(
+                      repo,
+                      transient,
+                      Option.some(backoff(failures)),
+                    ),
+                  ),
+                  Match.exhaustive,
+                ),
+              ),
+            )
 
         const pollRepo = (repo: RepoRef) =>
           poll(
@@ -182,22 +203,7 @@ export class Monitor extends Context.Service<
                 recordRuns(repo, runs).pipe(
                   Effect.as(every(runs.some(run => isActive(run.status)))),
                 ),
-              onFailure: (error, failures) =>
-                Effect.logWarning(`monitor: runs of ${repo.key}`, error).pipe(
-                  Effect.andThen(
-                    Match.valueTags(error, {
-                      AuthMissing: issue => blockHost(repo, issue),
-                      Unauthorized: issue => blockHost(repo, issue),
-                      RateLimited: issue => blockHost(repo, issue),
-                      NotFound: missing =>
-                        missing.resource === "repo"
-                          ? giveUp(repo, missing)
-                          : retry(repo, missing, failures),
-                      Network: transient => retry(repo, transient, failures),
-                      Unexpected: transient => retry(repo, transient, failures),
-                    }),
-                  ),
-                ),
+              onFailure: onRunsFailure(repo),
             },
           )
 
@@ -220,7 +226,6 @@ export class Monitor extends Context.Service<
               ),
           })
 
-        // Reads the latest state, not the triggering change: a lagging one could revive a stopped poller.
         const reconcile = Effect.gen(function* () {
           const hot = (yield* SubscriptionRef.get(state)).hotRepos
           const hotKeys = HashSet.fromIterable(hot.map(repo => repo.key))
@@ -247,23 +252,23 @@ export class Monitor extends Context.Service<
           Effect.forkScoped,
         )
 
-        const watchJobs = (run: RunRef) =>
-          FiberHandle.run(jobsPoller, pollJobs(run)).pipe(Effect.asVoid)
+        const followJobs = (run: RunRef | undefined) =>
+          run === undefined
+            ? FiberHandle.clear(jobsPoller)
+            : FiberHandle.run(jobsPoller, pollJobs(run)).pipe(Effect.asVoid)
 
         return {
           state,
           settled: Stream.fromPubSub(settled),
 
-          focusRepo: repo => update(s => s.focusRepo(repo)),
+          focusRepo: Effect.fn("Monitor.focusRepo")(function* (repo) {
+            yield* update(s => s.focusRepo(repo))
+          }),
 
-          focusRun: run =>
-            update(s => s.focusRun(run)).pipe(
-              Effect.andThen(
-                run === undefined
-                  ? FiberHandle.clear(jobsPoller)
-                  : watchJobs(run),
-              ),
-            ),
+          focusRun: Effect.fn("Monitor.focusRun")(function* (run) {
+            yield* update(s => s.focusRun(run))
+            yield* followJobs(run)
+          }),
 
           refresh: Effect.gen(function* () {
             yield* FiberMap.clear(hostTimers)
@@ -273,20 +278,15 @@ export class Monitor extends Context.Service<
               state,
               s => s.refreshed(),
             )
+            yield* followJobs(focusedRun?.run)
+          }).pipe(Effect.withSpan("Monitor.refresh")),
 
-            if (focusedRun !== undefined) yield* watchJobs(focusedRun.run)
+          forget: Effect.fn("Monitor.forget")(function* (repo) {
+            yield* history.forget(repo)
+            yield* cache.remove(repo)
+            yield* Ref.update(remembered, HashSet.remove(repo.key))
+            yield* update(s => s.forget(repo))
           }),
-
-          forget: repo =>
-            Effect.all(
-              [
-                history.forget(repo),
-                cache.remove(repo),
-                Ref.update(remembered, HashSet.remove(repo.key)),
-                update(s => s.forget(repo)),
-              ],
-              { discard: true },
-            ),
         }
       }),
     )
