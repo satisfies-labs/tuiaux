@@ -73,5 +73,11 @@ describe("aggregate", () => {
 
   test("nothing is idle", () => {
     expect(aggregate([])).toBe("idle")
+    expect(aggregate(["idle", "idle"])).toBe("idle")
+  })
+
+  test("the whole is its most urgent part", () => {
+    expect(aggregate(["idle", "skipped"])).toBe("skipped")
+    expect(aggregate(["idle", "success"])).toBe("success")
   })
 })

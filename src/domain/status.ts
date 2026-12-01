@@ -1,6 +1,5 @@
-import { Order, Schema } from "effect"
+import { Array, Order, Schema } from "effect"
 
-/** Lifecycle status of a run, job or step, normalized across providers. */
 export const Status = Schema.Literals([
   "success",
   "failure",
@@ -10,12 +9,15 @@ export const Status = Schema.Literals([
   "skipped",
   "idle",
 ])
-
 export type Status = typeof Status.Type
 
-/** The four visual tones of the brand. Every Status maps to exactly one tone. */
-export const Tone = Schema.Literals(["success", "running", "failure", "idle"])
+export const ActiveStatus = Status.pick(["running", "queued"])
+export type ActiveStatus = typeof ActiveStatus.Type
 
+export const isActive: (status: Status) => status is ActiveStatus =
+  Schema.is(ActiveStatus)
+
+export const Tone = Schema.Literals(["success", "running", "failure", "idle"])
 export type Tone = typeof Tone.Type
 
 const TONE: Record<Status, Tone> = {
@@ -27,14 +29,8 @@ const TONE: Record<Status, Tone> = {
   skipped: "idle",
   idle: "idle",
 }
-
 export const toneOf = (status: Status): Tone => TONE[status]
 
-/** Active = running or queued: the run can still change. */
-export const isActive = (status: Status): boolean =>
-  status === "running" || status === "queued"
-
-/** Lower = more urgent. */
 const URGENCY: Record<Status, number> = {
   failure: 0,
   running: 1,
@@ -45,22 +41,13 @@ const URGENCY: Record<Status, number> = {
   idle: 6,
 }
 
-/** Most urgent first: failure, running, queued, cancelled, success, skipped, idle. */
 export const byUrgency: Order.Order<Status> = Order.mapInput(
   Order.Number,
   (status: Status) => URGENCY[status],
 )
 
-/** Overall status from the statuses of the parts (jobs of a run, steps of a job). */
-export const aggregate = (statuses: ReadonlyArray<Status>): Status => {
-  if (statuses.length === 0) return "idle"
-
-  for (const status of ["failure", "running", "queued"] as const)
-    if (statuses.includes(status)) return status
-
-  if (statuses.every(status => status === "skipped")) return "skipped"
-
-  if (statuses.includes("cancelled")) return "cancelled"
-
-  return "success"
-}
+export const aggregate = (statuses: ReadonlyArray<Status>): Status =>
+  Array.match(statuses, {
+    onEmpty: () => "idle",
+    onNonEmpty: parts => Array.min(parts, byUrgency),
+  })
